@@ -1,0 +1,12 @@
+path: /home/tensi/datasets/deepfashion2_yolo
+
+train: images/train
+val: images/val
+
+names:
+  0: top        # T-shirt, shirt, vest, sling
+  1: outerwear  # coats, jackets
+  2: shorts
+  3: trousers
+  4: skirt
+  5: dress

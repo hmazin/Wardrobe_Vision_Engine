@@ -1,0 +1,96 @@
+from ultralytics import YOLO
+import cv2
+
+# Use the camera index you validated with ffplay
+CAMERA_INDEX = 0  # or 1 if that’s the stable one
+
+def main():
+    # Load your trained model
+    # Check for environment variable first (set by GUI launcher), otherwise use default
+    import os
+    model_path = os.environ.get("YOLO_MODEL_PATH", "/home/tensi/MyCodes/image_detection_V1/runs/detect/train2/weights/best.pt")
+    print(f"Loading model from: {model_path}")
+    model = YOLO(model_path)
+
+    print(model.names)
+
+    # Open the selected camera with V4L2 backend
+    cap = cv2.VideoCapture(CAMERA_INDEX, cv2.CAP_V4L2)
+
+    # Force MJPEG to avoid YUYV bandwidth/corruption issues
+    cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+
+    # Set a supported resolution and fps (from v4l2-ctl list)
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    cap.set(cv2.CAP_PROP_FPS, 30)
+
+    if not cap.isOpened():
+        print(f"Error: Could not open camera at index {CAMERA_INDEX}")
+        return
+
+    print(f"Using camera index {CAMERA_INDEX}. Press 'q' to quit.")
+    
+    # Check if recording is enabled
+    record_video = os.environ.get("RECORD_VIDEO", "0") == "1"
+    video_writer = None
+    width, height = 1280, 720
+    if record_video:
+        video_path = os.environ.get("RECORD_VIDEO_PATH", "output.mp4")
+        fps = 30
+        # Try different codecs in order of Teams/MP4 compatibility
+        codecs = [
+            ('H264', cv2.VideoWriter_fourcc(*'H264')),  # Best for Teams (H.264)
+            ('avc1', cv2.VideoWriter_fourcc(*'avc1')),  # Alternative H.264
+            ('X264', cv2.VideoWriter_fourcc(*'X264')),  # x264 encoder
+            ('mp4v', cv2.VideoWriter_fourcc(*'mp4v')),  # MPEG-4 Part 2
+            ('MJPG', cv2.VideoWriter_fourcc(*'MJPG')),  # Motion JPEG fallback
+        ]
+        video_writer = None
+        for codec_name, fourcc in codecs:
+            video_writer = cv2.VideoWriter(video_path, fourcc, fps, (width, height))
+            if video_writer.isOpened():
+                print(f"Recording to: {video_path} (codec: {codec_name}, {width}x{height} @ {fps}fps)")
+                break
+            else:
+                video_writer.release()
+                video_writer = None
+        if video_writer is None:
+            print(f"Error: Could not initialize video writer. Recording disabled.")
+            record_video = False
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            print("Error: Failed to read frame from camera.")
+            break
+
+        # Run YOLO inference
+        results = model(frame, verbose=False)
+        result = results[0]
+
+        annotated_frame = result.plot()
+        
+        # Write frame to video if recording
+        if video_writer is not None and video_writer.isOpened():
+            # Ensure frame matches video dimensions
+            if annotated_frame.shape[:2] != (height, width):
+                annotated_frame = cv2.resize(annotated_frame, (width, height))
+            video_writer.write(annotated_frame)
+
+        window_title = f"YOLOv8 - Camera index {CAMERA_INDEX}"
+        if record_video:
+            window_title += " [RECORDING]"
+        cv2.imshow(window_title, annotated_frame)
+
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    cap.release()
+    if video_writer is not None:
+        video_writer.release()
+        print(f"Recording saved to: {video_path}")
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    main()
