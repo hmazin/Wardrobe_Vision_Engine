@@ -96,45 +96,45 @@ def main():
 
     try:
         while True:
-        if use_first_frame and first_frame is not None:
-            frame = first_frame
-            use_first_frame = False
-            ret = True
-        else:
-            ret, frame = cap.read()
-        if not ret:
-            print("Error: Failed to read frame from camera.")
-            break
+            if use_first_frame and first_frame is not None:
+                frame = first_frame
+                use_first_frame = False
+                ret = True
+            else:
+                ret, frame = cap.read()
+            if not ret:
+                print("Error: Failed to read frame from camera.")
+                break
 
-        # Run YOLO inference on the frame
-        # This returns a list of results (one per image); we have only one image.
-        results = model(frame, verbose=False)
-        result = results[0]
+            # Run YOLO inference on the frame
+            # This returns a list of results (one per image); we have only one image.
+            results = model(frame, verbose=False)
+            result = results[0]
 
-        # Draw bounding boxes and labels on the frame
-        annotated_frame = result.plot()
-        
-        # Write frame to video if recording
-        if video_writer is not None and video_writer.isOpened():
-            # Ensure frame matches video dimensions
-            if annotated_frame.shape[:2] != (height, width):
-                annotated_frame = cv2.resize(annotated_frame, (width, height))
-            video_writer.write(annotated_frame)
+            # Draw bounding boxes and labels on the frame
+            annotated_frame = result.plot()
+            
+            # Write frame to video if recording
+            if video_writer is not None and video_writer.isOpened():
+                # Ensure frame matches video dimensions
+                if annotated_frame.shape[:2] != (height, width):
+                    annotated_frame = cv2.resize(annotated_frame, (width, height))
+                video_writer.write(annotated_frame)
 
-        # OPTIONAL: print what it sees in the terminal
-        # (uncomment if you want text output too)
-        #
-        # for box in result.boxes:
-        #     cls_id = int(box.cls[0])
-        #     conf = float(box.conf[0])
-        #     name = result.names[cls_id]
-        #     print(f"Detected {name} ({conf:.2f})")
+            # OPTIONAL: print what it sees in the terminal
+            # (uncomment if you want text output too)
+            #
+            # for box in result.boxes:
+            #     cls_id = int(box.cls[0])
+            #     conf = float(box.conf[0])
+            #     name = result.names[cls_id]
+            #     print(f"Detected {name} ({conf:.2f})")
 
-        # Show the annotated frame
-        window_title = f"YOLOv8 - Camera index {CAMERA_INDEX}"
-        if record_video:
-            window_title += " [RECORDING]"
-        cv2.imshow(window_title, annotated_frame)
+            # Show the annotated frame
+            window_title = f"YOLOv8 - Camera index {CAMERA_INDEX}"
+            if record_video:
+                window_title += " [RECORDING]"
+            cv2.imshow(window_title, annotated_frame)
 
             # Press 'q' to quit
             if cv2.waitKey(1) & 0xFF == ord('q'):
