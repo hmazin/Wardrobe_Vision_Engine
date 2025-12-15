@@ -106,6 +106,8 @@ class ScriptLauncher:
         
         # Store running processes
         self.running_processes = {}
+        self.running_script_file = None  # Track which script file is currently running
+        self.running_script_index = None  # Track the index of running script in listbox
         
         # Initialize model manager
         self.model_manager = ModelManager(PROJECT_ROOT)
@@ -118,7 +120,7 @@ class ScriptLauncher:
             "Real-time Detection": [
                 {
                     "name": "Basic YOLO Detection",
-                    "file": "TENSI_Yolo8.py",
+                    "file": "detect_basic.py",
                     "description": "Real-time object detection using YOLOv8x (all COCO classes)",
                     "icon": "🎯",
                     "requires_model": True,
@@ -127,7 +129,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Object Identification (Filtered)",
-                    "file": "TENSI_Object_Identification",
+                    "file": "detect_object.py",
                     "description": "Object detection with class filtering (e.g., person only)",
                     "icon": "👤",
                     "requires_model": True,
@@ -136,7 +138,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Garment Detection with Colors",
-                    "file": "TENSI_Garment_Identification",
+                    "file": "detect_garment.py",
                     "description": "Custom garment detection (6 classes) with color identification",
                     "icon": "👕",
                     "requires_model": True,
@@ -145,7 +147,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Object Detection with Colors",
-                    "file": "TENSI_Yolo8_Colors",
+                    "file": "detect_object_colors.py",
                     "description": "General object detection with color analysis",
                     "icon": "🌈",
                     "requires_model": True,
@@ -154,7 +156,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Segmentation with Colors",
-                    "file": "TENSI_Yolo8Seg_Colors",
+                    "file": "detect_segmentation_colors.py",
                     "description": "Segmentation-based detection with accurate color extraction",
                     "icon": "🎨",
                     "requires_model": True,
@@ -163,7 +165,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Trained YOLO Model",
-                    "file": "TENSI_TrainedYOLO",
+                    "file": "detect_custom.py",
                     "description": "Run inference with custom trained model",
                     "icon": "🎓",
                     "requires_model": True,
@@ -178,6 +180,56 @@ class ScriptLauncher:
                     "requires_model": False,
                     "model_type": None,
                     "default_model": "fashion_mnist_cnn.pth"
+                },
+                {
+                    "name": "SAM Interactive Segmentation",
+                    "file": "detect_sam_interactive.py",
+                    "description": "Interactive segmentation using Meta's SAM (click/box to segment)",
+                    "icon": "🎯",
+                    "requires_model": True,
+                    "model_type": "sam",
+                    "default_model": None,
+                    "sam_model_type": "vit_b"
+                },
+                {
+                    "name": "YOLO + SAM Hybrid Detection",
+                    "file": "detect_yolo_sam_hybrid.py",
+                    "description": "YOLO detection enhanced with SAM segmentation for precise masks",
+                    "icon": "🔬",
+                    "requires_model": True,
+                    "model_type": "pretrained",
+                    "default_model": "yolov8x.pt",
+                    "sam_model_type": "vit_b"
+                },
+                {
+                    "name": "SAM Text-Interactive Segmentation",
+                    "file": "detect_sam_text_interactive.py",
+                    "description": "Enter text (e.g., 'red t-shirt') to segment only matching objects with SAM",
+                    "icon": "📝",
+                    "requires_model": True,
+                    "model_type": "pretrained",
+                    "default_model": "yolov8x.pt",
+                    "sam_model_type": "vit_b"
+                },
+                {
+                    "name": "SAM3 Video Processing",
+                    "file": "detect_sam3_video.py",
+                    "description": "Record 10 sec video, then process with SAM3 text prompts (more stable)",
+                    "icon": "🎬",
+                    "requires_model": False,
+                    "model_type": None,
+                    "default_model": None,
+                    "sam_model_type": None
+                },
+                {
+                    "name": "SAM3 Video GUI",
+                    "file": "sam3_video_gui.py",
+                    "description": "GUI: Record video, enter text prompt, and process with SAM3 (interactive)",
+                    "icon": "🖥️",
+                    "requires_model": False,
+                    "model_type": None,
+                    "default_model": None,
+                    "sam_model_type": None
                 }
             ],
             "Model Training": [
@@ -190,7 +242,7 @@ class ScriptLauncher:
                 },
                 {
                     "name": "Train DeepFashion2 V2",
-                    "file": "train_deepfashion2_V2",
+                    "file": "train_deepfashion2_v2.py",
                     "description": "Alternative training script (V2)",
                     "icon": "🏋️",
                     "requires_model": False
@@ -229,7 +281,7 @@ class ScriptLauncher:
             "Utilities": [
                 {
                     "name": "Show Model Classes",
-                    "file": "Show_list",
+                    "file": "show_classes.py",
                     "description": "Display available classes in YOLOv8x model",
                     "icon": "📋",
                     "requires_model": False
@@ -312,6 +364,10 @@ class ScriptLauncher:
         # Initialize with first category
         self.current_category = "Real-time Detection"
         self.update_script_list()
+        
+        # Initialize filter status
+        if hasattr(self, 'filter_status_label'):
+            self.filter_status_label.config(text="No filter - showing all detections", fg='#7f8c8d')
     
     def setup_script_tab(self, parent):
         """Setup the script launcher tab."""
@@ -358,7 +414,9 @@ class ScriptLauncher:
             yscrollcommand=scrollbar.set,
             bg='#fafafa',
             relief=tk.FLAT,
-            borderwidth=1
+            borderwidth=1,
+            selectbackground='#3498db',
+            selectforeground='white'
         )
         self.script_listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.script_listbox.bind('<<ListboxSelect>>', self.on_script_select)
@@ -388,6 +446,30 @@ class ScriptLauncher:
         )
         self.model_combo.pack(side=tk.LEFT, padx=5, fill=tk.X, expand=True)
         self.model_combo.bind('<<ComboboxSelected>>', self.on_model_change)
+        
+        # SAM model selection (for SAM scripts)
+        self.sam_model_frame = tk.Frame(left_panel, bg='white')
+        self.sam_model_frame.pack(fill=tk.X, padx=10, pady=5)
+        
+        self.sam_model_label = tk.Label(
+            self.sam_model_frame,
+            text="SAM Model:",
+            font=('Arial', 10, 'bold'),
+            bg='white'
+        )
+        self.sam_model_label.pack(side=tk.LEFT, padx=5)
+        
+        self.sam_model_var = tk.StringVar(value="vit_b")
+        self.sam_model_combo = ttk.Combobox(
+            self.sam_model_frame,
+            textvariable=self.sam_model_var,
+            values=["vit_b", "vit_l", "vit_h"],
+            state='readonly',
+            font=('Arial', 10),
+            width=15
+        )
+        self.sam_model_combo.pack(side=tk.LEFT, padx=5)
+        self.sam_model_frame.pack_forget()  # Hide by default
         
         # Buttons frame
         button_frame = tk.Frame(left_panel, bg='white')
@@ -450,6 +532,59 @@ class ScriptLauncher:
         # Right panel - Description and output
         right_panel = tk.Frame(main_container, bg='white', relief=tk.RAISED, borderwidth=2)
         right_panel.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(5, 0))
+        
+        # Filter text input - TOP RIGHT CORNER
+        filter_container = tk.Frame(right_panel, bg='#e8f4f8', relief=tk.RAISED, borderwidth=2)
+        filter_container.pack(fill=tk.X, padx=10, pady=(10, 5))
+        
+        filter_header = tk.Frame(filter_container, bg='#e8f4f8')
+        filter_header.pack(fill=tk.X, padx=10, pady=(8, 5))
+        
+        filter_title = tk.Label(
+            filter_header,
+            text="🔍 Detection Filter",
+            font=('Arial', 11, 'bold'),
+            bg='#e8f4f8',
+            fg='#2c3e50'
+        )
+        filter_title.pack(side=tk.LEFT)
+        
+        filter_frame = tk.Frame(filter_container, bg='#e8f4f8')
+        filter_frame.pack(fill=tk.X, padx=10, pady=(0, 8))
+        
+        self.filter_var = tk.StringVar()
+        filter_entry = tk.Entry(
+            filter_frame,
+            textvariable=self.filter_var,
+            font=('Arial', 11),
+            relief=tk.SOLID,
+            borderwidth=2,
+            bg='white',
+            fg='#2c3e50'
+        )
+        filter_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=5)
+        filter_entry.bind('<KeyRelease>', self.on_filter_change)
+        filter_entry.bind('<Return>', self.on_filter_enter)
+        
+        # Filter hint
+        filter_hint = tk.Label(
+            filter_container,
+            text="Examples: 'red t-shirt', 'blue dress', 'black trousers'",
+            font=('Arial', 9),
+            bg='#e8f4f8',
+            fg='#7f8c8d'
+        )
+        filter_hint.pack(pady=(0, 8))
+        
+        # Filter status label
+        self.filter_status_label = tk.Label(
+            filter_container,
+            text="",
+            font=('Arial', 9, 'italic'),
+            bg='#e8f4f8',
+            fg='#27ae60'
+        )
+        self.filter_status_label.pack(pady=(0, 8))
         
         # Description frame
         desc_label = tk.Label(
@@ -793,11 +928,31 @@ class ScriptLauncher:
         category = self.category_var.get()
         self.current_category = category
         
-        for script in self.scripts[category]:
+        for idx, script in enumerate(self.scripts[category]):
             display_name = f"{script['icon']} {script['name']}"
-            self.script_listbox.insert(tk.END, display_name)
+            item_index = self.script_listbox.insert(tk.END, display_name)
+            
+            # Highlight if this script is running
+            if script['file'] == self.running_script_file:
+                # For Listbox, we use itemconfig directly (no tags)
+                self.script_listbox.itemconfig(item_index, bg='#2ecc71', fg='white')
+                self.running_script_index = idx
+        
+        # Disable selection if a script is running (except the running one)
+        if self.running_script_file:
+            self.update_listbox_selection_state()
         
         self.update_model_combo()
+    
+    def update_listbox_selection_state(self):
+        """Enable/disable listbox selection based on running state."""
+        if self.running_script_file:
+            # Only allow selecting the running script
+            # We'll handle this in the selection handler instead
+            pass
+        else:
+            # Re-enable normal selection
+            self.script_listbox.config(state=tk.NORMAL)
     
     def update_model_combo(self):
         """Update model combo box for selected script."""
@@ -805,11 +960,20 @@ class ScriptLauncher:
         if not selection:
             self.model_combo['values'] = []
             self.model_combo.set("")
+            self.sam_model_frame.pack_forget()
             return
         
         idx = selection[0]
         category = self.category_var.get()
         script = self.scripts[category][idx]
+        
+        # Show/hide SAM model selection
+        if script.get("model_type") == "sam" or script.get("sam_model_type"):
+            self.sam_model_frame.pack(fill=tk.X, padx=10, pady=5)
+            sam_type = script.get("sam_model_type", "vit_b")
+            self.sam_model_var.set(sam_type)
+        else:
+            self.sam_model_frame.pack_forget()
         
         if not script.get("requires_model", False):
             self.model_combo['values'] = []
@@ -818,6 +982,12 @@ class ScriptLauncher:
         
         # Get available models
         model_type = script.get("model_type")
+        if model_type == "sam":
+            # For SAM interactive, we don't need YOLO models, but show message
+            self.model_combo['values'] = ["SAM Model (configured below)"]
+            self.model_combo.set("SAM Model (configured below)")
+            return
+        
         if model_type:
             available_models = self.model_manager.get_models_by_type(model_type)
         else:
@@ -870,6 +1040,21 @@ class ScriptLauncher:
         category = self.category_var.get()
         script = self.scripts[category][idx]
         
+        # Prevent selecting other scripts when one is running
+        if self.running_script_file and script['file'] != self.running_script_file:
+            # Revert selection to running script
+            if self.running_script_index is not None:
+                self.script_listbox.selection_clear(0, tk.END)
+                self.script_listbox.selection_set(self.running_script_index)
+                self.script_listbox.see(self.running_script_index)
+                self.script_listbox.activate(self.running_script_index)
+                # Update description to show running script
+                running_script = self.scripts[category][self.running_script_index]
+                script = running_script
+                idx = self.running_script_index
+            else:
+                return
+        
         # Update description
         self.desc_text.config(state=tk.NORMAL)
         self.desc_text.delete(1.0, tk.END)
@@ -882,10 +1067,18 @@ class ScriptLauncher:
             assignments = self.config.get("model_assignments", {})
             assigned_model = assignments.get(script_key, script.get("default_model", "Not set"))
             desc += f"\n\nModel: {assigned_model}"
+        
+        # Add running status
+        if script['file'] == self.running_script_file:
+            desc += f"\n\n🟢 STATUS: RUNNING"
+        
         self.desc_text.insert(1.0, desc)
         self.desc_text.config(state=tk.DISABLED)
         
-        self.status_label.config(text=f"Selected: {script['name']}")
+        if script['file'] == self.running_script_file:
+            self.status_label.config(text=f"🟢 Running: {script['name']}")
+        else:
+            self.status_label.config(text=f"Selected: {script['name']}")
         self.update_model_combo()
     
     def on_model_change(self, event=None):
@@ -922,6 +1115,48 @@ class ScriptLauncher:
                 self.status_label.config(text=f"Model assigned: {info['name']}")
                 break
     
+    def on_filter_change(self, event=None):
+        """Handle filter text change."""
+        filter_text = self.filter_var.get().strip()
+        if filter_text:
+            # Parse and show what the filter will do
+            try:
+                from filter_text_parser import get_filter_info, GARMENT_CLASS_MAPPINGS, COCO_CLASS_MAPPINGS
+                # Try garment mappings first (most common use case)
+                filter_info = get_filter_info(filter_text, GARMENT_CLASS_MAPPINGS)
+                if not filter_info['color'] and not filter_info['class']:
+                    # Try COCO mappings
+                    filter_info = get_filter_info(filter_text, COCO_CLASS_MAPPINGS)
+                
+                status_text = f"Will filter: {filter_info['description']}"
+                self.filter_status_label.config(text=status_text, fg='#27ae60')
+            except:
+                self.filter_status_label.config(text=f"Filter: {filter_text}", fg='#e74c3c')
+            self.status_label.config(text=f"Filter: {filter_text}")
+        else:
+            self.filter_status_label.config(text="No filter - showing all detections", fg='#7f8c8d')
+            self.status_label.config(text="Ready")
+    
+    def on_filter_enter(self, event=None):
+        """Handle Enter key in filter field - apply filter to running script if possible."""
+        filter_text = self.filter_var.get().strip()
+        if filter_text:
+            # Check if a detection script is running
+            selection = self.script_listbox.curselection()
+            if selection:
+                idx = selection[0]
+                category = self.category_var.get()
+                script = self.scripts[category][idx]
+                script_file = script['file']
+                
+                if script_file in self.running_processes:
+                    # Note: We can't dynamically update environment variables of running processes
+                    # So we'll just show a message
+                    self.filter_status_label.config(
+                        text="⚠ Filter will apply on next script run. Restart script to apply.",
+                        fg='#f39c12'
+                    )
+    
     def get_selected_script(self):
         """Get the currently selected script info."""
         selection = self.script_listbox.curselection()
@@ -940,6 +1175,10 @@ class ScriptLauncher:
         if not script:
             return
         
+        # Get the index of the selected script
+        selection = self.script_listbox.curselection()
+        idx = selection[0] if selection else None
+        
         script_path = PROJECT_ROOT / script['file']
         
         if not script_path.exists():
@@ -956,7 +1195,18 @@ class ScriptLauncher:
             assignments = self.config.get("model_assignments", {})
             assigned_model = assignments.get(script_key, script.get("default_model"))
             
-            if assigned_model:
+            # Handle SAM model type
+            if script.get("model_type") == "sam" or script.get("sam_model_type"):
+                sam_model_type = self.sam_model_var.get()
+                env_vars["SAM_MODEL_TYPE"] = sam_model_type
+                self.log_output(f"Using SAM model: {sam_model_type}\n")
+                # SAM interactive doesn't need YOLO model
+                if script.get("model_type") != "sam":
+                    # YOLO+SAM hybrid needs both
+                    if assigned_model:
+                        env_vars["YOLO_MODEL_PATH"] = assigned_model
+                        self.log_output(f"Using YOLO model: {assigned_model}\n")
+            elif assigned_model:
                 env_vars["YOLO_MODEL_PATH"] = assigned_model
                 self.log_output(f"Using model: {assigned_model}\n")
         
@@ -981,6 +1231,15 @@ class ScriptLauncher:
         else:
             self.record_status_label.config(text="", fg='#7f8c8d')
         
+        # Add filter text if provided (for detection scripts or SAM3)
+        filter_text = self.filter_var.get().strip()
+        # Pass FILTER_TEXT for scripts that use it (detection scripts or SAM3)
+        script_file = script.get("file", "").lower()
+        script_name = script.get("name", "").lower()
+        if filter_text and (script.get("requires_model") or "sam3" in script_file or "sam" in script_name or "sam3" in script_name):
+            env_vars["FILTER_TEXT"] = filter_text
+            self.log_output(f"Filter: {filter_text}\n")
+        
         # Check if already running
         if script['file'] in self.running_processes:
             response = messagebox.askyesno(
@@ -998,6 +1257,8 @@ class ScriptLauncher:
         self.log_output(f"File: {script['file']}\n")
         if env_vars:
             self.log_output(f"Model: {env_vars.get('YOLO_MODEL_PATH', 'N/A')}\n")
+        if env_vars.get('FILTER_TEXT'):
+            self.log_output(f"Filter: {env_vars.get('FILTER_TEXT')}\n")
         self.log_output("-" * 50 + "\n")
         
         try:
@@ -1026,7 +1287,17 @@ class ScriptLauncher:
                 )
             
             self.running_processes[script['file']] = process
-            self.status_label.config(text=f"Running: {script['name']}")
+            self.running_script_file = script['file']
+            # Get index from current selection if not provided
+            if idx is None:
+                selection = self.script_listbox.curselection()
+                idx = selection[0] if selection else None
+            self.running_script_index = idx
+            self.status_label.config(text=f"🟢 Running: {script['name']}")
+            
+            # Highlight the running script in the listbox
+            if idx is not None:
+                self.highlight_running_script()
             
             # Start thread to read output
             import threading
@@ -1059,11 +1330,52 @@ class ScriptLauncher:
             if script_file in self.running_processes:
                 del self.running_processes[script_file]
             
+            # Clear running script state
+            if script_file == self.running_script_file:
+                self.running_script_file = None
+                self.running_script_index = None
+                self.unhighlight_running_script()
+            
             self.status_label.config(text="Ready")
             self.root.after(0, lambda: self.record_status_label.config(text="", fg='#7f8c8d'))
             
         except Exception as e:
             self.log_output(f"Error reading output: {str(e)}\n")
+    
+    def highlight_running_script(self):
+        """Highlight the currently running script in the listbox."""
+        if self.running_script_index is not None:
+            # Reset all items to default colors first
+            for i in range(self.script_listbox.size()):
+                self.script_listbox.itemconfig(i, bg='#fafafa', fg='black')
+            
+            # Apply green highlighting to the running script
+            self.script_listbox.itemconfig(
+                self.running_script_index, 
+                bg='#2ecc71', 
+                fg='white'
+            )
+            
+            # Ensure it's visible and selected
+            self.script_listbox.selection_clear(0, tk.END)
+            self.script_listbox.selection_set(self.running_script_index)
+            self.script_listbox.see(self.running_script_index)
+            self.script_listbox.activate(self.running_script_index)
+            
+            # Update description
+            self.on_script_select()
+    
+    def unhighlight_running_script(self):
+        """Remove highlighting from the running script."""
+        if self.running_script_index is not None:
+            # Reset to default colors
+            self.script_listbox.itemconfig(
+                self.running_script_index, 
+                bg='#fafafa', 
+                fg='black'
+            )
+            self.script_listbox.selection_clear(0, tk.END)
+            self.running_script_index = None
     
     def log_output(self, text):
         """Add text to output window (thread-safe)."""
@@ -1103,6 +1415,14 @@ class ScriptLauncher:
             
             self.log_output(f"\n⚠ Process terminated.\n")
             del self.running_processes[script_file]
+            
+            # Clear running script state
+            if script_file == self.running_script_file:
+                self.running_script_file = None
+                old_index = self.running_script_index
+                self.running_script_index = None
+                self.unhighlight_running_script()
+            
             self.status_label.config(text="Ready")
             self.record_status_label.config(text="", fg='#7f8c8d')
             
