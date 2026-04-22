@@ -1,0 +1,24 @@
+# ModaNet YOLO Segmentation Dataset Configuration
+# 13 fashion classes with segmentation masks
+
+path: ~/datasets/modanet_yolo_segmentation2
+
+train: images/train
+val: images/train  # Using train for val since val set is small
+
+# ModaNet 13 classes
+names:
+  0: bag
+  1: belt
+  2: boots
+  3: footwear
+  4: outer
+  5: dress
+  6: sunglasses
+  7: scarf&tie
+  8: pants
+  9: top
+  10: shorts
+  11: skirt
+  12: headwear
+

@@ -1,0 +1,19 @@
+# ModaNet YOLO dataset
+
+train: ~/datasets/modanet_yolo3/images/modanet2018_train
+val: ~/datasets/modanet_yolo3/images/modanet2018_train  # reuse train as val for now
+
+names:
+  0: bag
+  1: belt
+  2: boots
+  3: footwear
+  4: outer
+  5: dress
+  6: sunglasses
+  7: scarf&tie
+  8: pants
+  9: top
+  10: shorts
+  11: skirt
+  12: headwear

@@ -41,8 +41,8 @@ ENV/
 # ─── Ultralytics run outputs ────────────────────────────────────────────────
 runs/
 
-# ─── Dataset directories ────────────────────────────────────────────────────
-datasets/
+# ─── Dataset directories (root only — do not use bare "datasets/" or configs/datasets/ is ignored)
+/datasets/
 data/raw/
 data/processed/
 data/FashionMNIST/
