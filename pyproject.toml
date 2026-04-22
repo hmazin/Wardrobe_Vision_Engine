@@ -1,0 +1,115 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wardrobe-vision-engine"
+version = "1.0.0"
+description = "Wardrobe Vision Engine — real-time fashion and garment computer vision (YOLO, colour analysis, SAM, QR)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Wardrobe Vision Engine contributors" }]
+keywords = [
+    "computer-vision", "yolo", "fashion", "garment", "segmentation",
+    "sam", "object-detection", "color-analysis",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+dependencies = [
+    "ultralytics>=8.3",
+    "opencv-python>=4.8",
+    "numpy>=1.24",
+    "pillow>=10.0",
+    "PyYAML>=6.0",
+    "scipy>=1.11",
+    "psutil>=5.9",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+sam = ["segment-anything"]
+fastsam = ["fastsam"]
+qr = [
+    "pyzbar",
+    "qreader",
+    "opencv-contrib-python>=4.8",
+]
+training = [
+    "pandas>=2.0",
+    "polars>=0.19",
+]
+all = [
+    "segment-anything",
+    "fastsam",
+    "pyzbar",
+    "qreader",
+    "opencv-contrib-python>=4.8",
+    "pandas>=2.0",
+    "polars>=0.19",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.4",
+    "black>=24.0",
+    "mypy>=1.10",
+    "pre-commit>=3.7",
+    "huggingface_hub>=0.23",
+]
+
+[project.scripts]
+wardrobe-vision-gui = "wardrobe_vision_engine.gui.launcher:main"
+wardrobe-vision-detect = "wardrobe_vision_engine.cli:main_detect"
+wardrobe-vision-train = "wardrobe_vision_engine.cli:main_train"
+
+[project.urls]
+Homepage = "https://github.com/hmazin/Wardrobe_Vision_Engine"
+Repository = "https://github.com/hmazin/Wardrobe_Vision_Engine"
+Issues = "https://github.com/hmazin/Wardrobe_Vision_Engine/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wardrobe_vision_engine = ["py.typed"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = [
+    "E501",
+    "B008",
+    "N802",
+    "N806",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/wardrobe_vision_engine/detect/*.py" = ["N803"]
+"scripts/*.py" = ["T201"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v --tb=short"

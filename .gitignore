@@ -1,17 +1,13 @@
-# Python
+# ─── Python ────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-env/
-venv/
-ENV/
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
+*.egg-info/
+*.egg
 .eggs/
 lib/
 lib64/
@@ -19,46 +15,77 @@ parts/
 sdist/
 var/
 wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+*.whl
+MANIFEST
 
-# Model weights (large files)
+# ─── Virtual environments ───────────────────────────────────────────────────
+.env
+.venv/
+env/
+venv/
+ENV/
+.conda/
+
+# ─── Jupyter ────────────────────────────────────────────────────────────────
+.ipynb_checkpoints
+*.ipynb
+
+# ─── YOLO / PyTorch model weights ──────────────────────────────────────────
+# Do NOT commit model weights – download them at runtime instead
 *.pt
 *.pth
 *.onnx
-*.pb
-*.h5
+*.engine
+*.torchscript
 
-# Data files (large datasets)
-data/FashionMNIST/raw/*.gz
-data/FashionMNIST/raw/*.ubyte
-
-# Recordings (video files)
-recordings/*.mp4
-recordings/*.avi
-
-# Training outputs
+# ─── Ultralytics run outputs ────────────────────────────────────────────────
 runs/
-*.jpg
-*.png
-*.csv
 
-# IDE
-.vscode/
+# ─── Dataset directories ────────────────────────────────────────────────────
+datasets/
+data/raw/
+data/processed/
+data/FashionMNIST/
+
+# Optional local SAM3 source tree (install via pip / separate clone)
+sam3/
+
+# ─── GUI runtime state ──────────────────────────────────────────────────────
+gui_config.json
+
+# ─── Video recordings ───────────────────────────────────────────────────────
+recordings/
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# ─── Segmentation model outputs ─────────────────────────────────────────────
+Seg_Models/
+
+# ─── SAM checkpoints ────────────────────────────────────────────────────────
+models/
+~/.cache/sam/
+
+# ─── IDEs & editors ─────────────────────────────────────────────────────────
 .idea/
+.vscode/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Jupyter Notebook
-.ipynb_checkpoints
+# ─── Testing ────────────────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
 
-# Environment variables
+# ─── Secrets / credentials ──────────────────────────────────────────────────
 .env
-.env.local
-
+*.pem
+*.key
+secrets.json
+credentials.json

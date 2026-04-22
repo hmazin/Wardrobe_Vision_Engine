@@ -1,0 +1,6 @@
+# Legacy file — dependency source of truth is pyproject.toml
+# Install with:
+#   pip install -e .
+# Optional: pip install -e ".[all]"
+
+-e .
