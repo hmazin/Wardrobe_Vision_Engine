@@ -24,7 +24,7 @@ This project follows the [Contributor Covenant v2.1](CODE_OF_CONDUCT.md). By par
    pre-commit install
    ```
 3. Run `pytest`, `ruff check src tests`, `black --check src tests`.
-4. Open a PR against `main`.
+4. Open a PR against `master`.
 
 ## Coding standards
 
